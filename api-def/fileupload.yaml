@@ -1,17 +1,29 @@
+
 openapi: 3.1.0
+
 info:
-  title: Lecture PDF Document Upload API
+  title: Lecture Document API
   version: 1.0.0
-  description: REST API for uploading PDF documents and associating them with a specific lecture.
+  description: API for uploading PDF documents associated with lectures.
 
 paths:
   /documents/upload:
     post:
-      summary: Upload a PDF document for a lecture
-      description: Accepts a single PDF file and a lecture ID via multipart/form-data, validates the MIME type, and links the document to the lecture.
       operationId: uploadLecturePdfDocument
+      summary: Upload a lecture PDF document
+      description: |
+        Uploads a PDF document and associates it with a lecture and category.
+
+        The endpoint validates:
+        - The lecture ID exists.
+        - The uploaded file has the MIME type application/pdf.
+        - The file content starts with the PDF magic bytes (%PDF-).
+
+        The document is stored in S3 using the following object key:
+        {lecture_id}/{category}/{filename}
       tags:
         - Documents
+
       requestBody:
         required: true
         content:
@@ -20,56 +32,81 @@ paths:
               type: object
               required:
                 - lecture_id
+                - category
                 - file
               properties:
                 lecture_id:
                   type: string
-                  format: uuid
-                  description: Unique identifier of the lecture category to associate the document with.
-                  example: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+                  description: Unique identifier of the lecture.
+                  example: lecture-123
+
+                category:
+                  type: string
+                  description: Category under which the document is stored.
+                  example: slides
+
                 file:
                   type: string
                   format: binary
-                  description: The PDF file to upload.
+                  description: PDF document to upload. Only PDF files are accepted.
+
             encoding:
-              lecture_id:
-                contentType: text/plain
               file:
                 contentType: application/pdf
+
       responses:
         "200":
-          description: PDF document uploaded and matched to the lecture successfully
+          description: PDF document successfully uploaded.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/UploadResponse"
               example:
-                lecture_id: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
-                filename: "lecture_01_slides.pdf"
-                content_type: "application/pdf"
-                status: "uploaded"
+                lecture_id: lecture-123
+                filename: lecture-notes.pdf
+                content_type: application/pdf
+                status: uploaded
+
         "400":
-          description: Invalid file type (non-PDF) or malformed request
+          description: Invalid file type, invalid PDF content, or malformed request.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-              example:
-                detail: "Only PDF files are allowed."
+              examples:
+                invalidFileType:
+                  summary: Unsupported file type
+                  value:
+                    detail: Only PDF files are allowed.
+                invalidPdfContent:
+                  summary: Invalid PDF content
+                  value:
+                    detail: Invalid PDF file content.
+
         "404":
-          description: Lecture not found
+          description: Lecture not found.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
               example:
-                detail: "Lecture with the provided ID does not exist."
+                detail: Lecture with the provided ID does not exist.
+
         "422":
-          description: Validation Error (e.g., missing file or invalid lecture_id format)
+          description: Request validation error (missing or invalid form fields).
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/HTTPValidationError"
+                $ref: "#/components/schemas/ValidationError"
+
+        "502":
+          description: Failed to upload the document to S3.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                detail: S3 upload failed: Storage service unavailable.
 
 components:
   schemas:
@@ -83,50 +120,51 @@ components:
       properties:
         lecture_id:
           type: string
-          format: uuid
-          description: The lecture ID the document was matched to.
+          description: ID of the lecture associated with the document.
+          example: lecture-123
+
         filename:
           type: string
-          description: Sanitized name of the saved PDF file.
+          description: Original filename of the uploaded document.
+          example: lecture-notes.pdf
+
         content_type:
           type: string
-          const: "application/pdf"
-          description: Verified MIME type of the uploaded PDF.
+          const: application/pdf
+          description: MIME type of the uploaded document.
+
         status:
           type: string
-          description: Upload processing status.
+          const: uploaded
+          description: Upload operation status.
 
     ErrorResponse:
       type: object
-      required:
-        - detail
       properties:
         detail:
           type: string
-          description: Human-readable error message.
-
-    HTTPValidationError:
-      type: object
-      properties:
-        detail:
-          type: array
-          items:
-            $ref: "#/components/schemas/ValidationError"
+          description: Description of the error.
+      required:
+        - detail
 
     ValidationError:
       type: object
-      required:
-        - loc
-        - msg
-        - type
       properties:
-        loc:
+        detail:
           type: array
           items:
-            anyOf:
-              - type: string
-              - type: integer
-        msg:
-          type: string
-        type:
-          type: string
+            type: object
+            properties:
+              loc:
+                type: array
+                items:
+                  oneOf:
+                    - type: string
+                    - type: integer
+              msg:
+                type: string
+              type:
+                type: string
+          description: Details about request validation failures.
+      required:
+        - detail
