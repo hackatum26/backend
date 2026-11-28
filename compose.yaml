@@ -57,10 +57,12 @@ services:
     volumes:
       - ./mock-data:/data:ro
       - ../ML-resources/content:/wiki:ro
+      - ./src:/app/src   # live code for --reload
     ports:
       - "8000:8000"
     command: >
-      uv run uvicorn src.main:src
+      uvicorn main:app
+      --app-dir src
       --host 0.0.0.0
       --port 8000
       --reload

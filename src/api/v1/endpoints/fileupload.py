@@ -4,7 +4,7 @@ from pydantic import BaseModel
 import boto3
 import os
 
-router = APIRouter
+router = APIRouter()
 
 ALLOWED_TYPES = {"application/pdf"}
 
@@ -13,7 +13,7 @@ VALID_LECTURES = {
     "Grundlagen: Datenbanken",
 }
 
-S3_BUCKET_URL = os.environ["S3_ENDPOINT"]
+S3_BUCKET_URL = os.environ.get("S3_ENDPOINT", "http://localhost:3900")
 
 
 # Pydantic models matching the OpenAPI components/schemas
@@ -42,9 +42,9 @@ class ErrorResponse(BaseModel):
     },
 )
 async def upload_lecture_pdf_document(
-    lecture_id: str,
-    category: str,
-    file: UploadFile,
+    lecture_id: str = Form(...),
+    category: str = Form(...),
+    file: UploadFile = File(...),
 ):
     # 1. Verify the lecture exists (404)
     if lecture_id not in VALID_LECTURES:
@@ -69,11 +69,13 @@ async def upload_lecture_pdf_document(
             detail="Invalid PDF file content.",
         )
 
-    s3_client = boto3.client("s3", endpoint_url=S3_BUCKET_URL)
-    s3_client.upload_fileobj(
-        file.file, "queue", f"{lecture_id}/{category}/{file.filename}"
-    )
-    contents = await file.read()
+    try:
+        s3_client = boto3.client("s3", endpoint_url=S3_BUCKET_URL)
+        s3_client.upload_fileobj(
+            file.file, "queue", f"{lecture_id}/{category}/{file.filename}"
+        )
+    except Exception as e:
+        raise HTTPException(status_code=502, detail=f"S3 upload failed: {e}")
 
     return UploadResponse(
         lecture_id=lecture_id,

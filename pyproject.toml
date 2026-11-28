@@ -9,6 +9,8 @@ dependencies = [
     "uvicorn[standard]",
     "pydantic-settings",
     "boto3>=1.44.13",
+    "python-multipart",
+    "email-validator",
 ]
 
 [dependency-groups]

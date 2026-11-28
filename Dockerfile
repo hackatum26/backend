@@ -1,12 +1,12 @@
-FROM python:3.12-slim AS builder
+FROM python:3.12-slim
 
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
-
-WORKDIR /build
-RUN python -m venv /build/.venv
-ENV PATH="/build/.venv/bin:$PATH"
+WORKDIR /app
 
 COPY pyproject.toml .
-# Install dependencies directly from pyproject.toml
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir .
+    pip install --no-cache-dir fastapi "uvicorn[standard]" pydantic-settings boto3 python-multipart email-validator
+
+COPY src ./src
+
+EXPOSE 8000
+CMD ["uvicorn", "main:app", "--app-dir", "src", "--host", "0.0.0.0", "--port", "8000"]
