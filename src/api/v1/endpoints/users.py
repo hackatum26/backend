@@ -1,6 +1,6 @@
 from fastapi import APIRouter, status
 
-from src.schemas.user import UserCreate, UserResponse
+from schemas.user import UserCreate, UserResponse
 
 router = APIRouter()
 

@@ -2,6 +2,7 @@ from fastapi import APIRouter, UploadFile, File, HTTPException, Form
 from uuid import UUID
 from pydantic import BaseModel
 import boto3
+import os
 
 router = APIRouter
 
@@ -12,7 +13,7 @@ VALID_LECTURES = {
     "Grundlagen: Datenbanken",
 }
 
-S3_BUCKET_URL = "http://localstack:4566"
+S3_BUCKET_URL = os.environ["S3_ENDPOINT"]
 
 
 # Pydantic models matching the OpenAPI components/schemas
