@@ -11,7 +11,10 @@ ALLOWED_TYPES = {"application/pdf"}
 # Mock database of valid lecture IDs (replace with your actual DB lookup)
 VALID_LECTURES = {
     "Grundlagen: Datenbanken",
-    "I2DL",
+    "i2dl",
+    "ml",
+    "nlp",
+    "aim",
 }
 
 S3_BUCKET_URL = os.environ.get("S3_ENDPOINT", "http://localhost:3900")
