@@ -70,7 +70,13 @@ async def upload_lecture_pdf_document(
         )
 
     try:
-        s3_client = boto3.client("s3", endpoint_url=S3_BUCKET_URL)
+        s3_client = boto3.client(
+            "s3",
+            endpoint_url=S3_BUCKET_URL,
+            region_name="garage",
+            aws_access_key_id="GK1d9288bc9a26cf100b688cc0",
+            aws_secret_access_key="50ee10a1b0184aa959c11cca9263d7c26d0a939d5437246a6b75bc6f32406b70",
+        )
         s3_client.upload_fileobj(
             file.file, "queue", f"{lecture_id}/{category}/{file.filename}"
         )
