@@ -1,0 +1,25 @@
+[project]
+name = "studywiki-backend"
+version = "0.1.0"
+description = "description"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "pydantic-settings",
+    "boto3>=1.44.13",
+]
+
+[dependency-groups]
+dev = ["ruff"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+
+[project.scripts]
+backend = "backend:main"
+
+[tool.uv]
+package = false
